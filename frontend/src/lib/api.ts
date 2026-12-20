@@ -1,3 +1,5 @@
+import { enableDemoMode, isDemoMode, mockRequest, mockStreamSSE, mockUploadDocument } from "./demoData";
+
 const BASE = "/api";
 
 const ACCESS_KEY = "lda_access_token";
@@ -83,6 +85,10 @@ async function refreshAccessToken(): Promise<boolean> {
 }
 
 export async function request<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
+  if (isDemoMode()) {
+    return mockRequest<T>(path, options);
+  }
+
   const token = getAccessToken();
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string> | undefined),
@@ -98,7 +104,22 @@ export async function request<T>(path: string, options: RequestInit = {}, retry 
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...options, headers });
+  } catch {
+    enableDemoMode();
+    return mockRequest<T>(path, options);
+  }
+
+  // Static hosts like Vercel return 404/405 for /api/* when no backend is deployed.
+  if (res.status === 404 || res.status === 405 || res.status === 502 || res.status === 503) {
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json") || path.startsWith("/auth/")) {
+      enableDemoMode();
+      return mockRequest<T>(path, options);
+    }
+  }
 
   if (res.status === 401 && retry && localStorage.getItem(REFRESH_KEY)) {
     if (await refreshAccessToken()) {
@@ -116,6 +137,9 @@ export async function request<T>(path: string, options: RequestInit = {}, retry 
 }
 
 export function uploadDocument(file: File, onProgress?: (pct: number) => void): Promise<unknown> {
+  if (isDemoMode()) {
+    return mockUploadDocument(file, onProgress);
+  }
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file);
@@ -136,6 +160,11 @@ export function uploadDocument(file: File, onProgress?: (pct: number) => void): 
         void refreshAccessToken().then((ok) => (ok ? resolve(uploadDocument(file, onProgress)) : reject(new ApiError("Session expired", 401))));
         return;
       }
+      if (xhr.status === 404 || xhr.status === 405 || xhr.status === 502 || xhr.status === 503) {
+        enableDemoMode();
+        void mockUploadDocument(file, onProgress).then(resolve, reject);
+        return;
+      }
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(JSON.parse(xhr.responseText));
       } else {
@@ -148,13 +177,21 @@ export function uploadDocument(file: File, onProgress?: (pct: number) => void): 
         reject(new ApiError(detail, xhr.status));
       }
     });
-    xhr.addEventListener("error", () => reject(new ApiError("Upload failed", 0)));
+    xhr.addEventListener("error", () => {
+      enableDemoMode();
+      void mockUploadDocument(file, onProgress).then(resolve, reject);
+    });
     xhr.send(form);
   });
 }
 
 /** POST an SSE endpoint and yield parsed `data:` payloads. */
 export async function* streamSSE<T>(path: string, body: unknown): AsyncGenerator<T> {
+  if (isDemoMode()) {
+    yield* mockStreamSSE<T>(path, body);
+    return;
+  }
+
   const token = getAccessToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -165,11 +202,24 @@ export async function* streamSSE<T>(path: string, body: unknown): AsyncGenerator
   const wsId = getActiveWorkspaceId();
   if (wsId) headers["X-Workspace-Id"] = wsId;
 
-  const res = await fetch(`${BASE}${path}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+  } catch {
+    enableDemoMode();
+    yield* mockStreamSSE<T>(path, body);
+    return;
+  }
+
+  if (res.status === 404 || res.status === 405 || res.status === 502 || res.status === 503) {
+    enableDemoMode();
+    yield* mockStreamSSE<T>(path, body);
+    return;
+  }
 
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}));
