@@ -11,6 +11,37 @@ An enterprise-grade, **Sovereign Multi-Tenant B2B SaaS** for corporate legal dep
 
 Built with a disciplined, high-density light-mode interface compliant with corporate legal design standards ([TasteSkill](https://www.tasteskill.dev/docs#installation)), featuring an interactive 3D WebGL architectural hero scene, in-situ split-screen reading canvas, custom playbook builder, and SOC2/ISO 27001-ready immutable audit logging.
 
+**Live Frontend:** https://legaliq-three.vercel.app/
+
+---
+
+## Product Screenshots
+
+| Landing Page (3D Vector Index Hero) | Agreements Docket |
+| :---: | :---: |
+| ![LegalIQ Landing Page](docs/linkedin/01_landing_page.png) | ![Agreements Docket](docs/linkedin/02_agreements_docket.png) |
+
+| Dual-Pane Canvas & Playbook Audit | Grounded Q&A with Inline Citations |
+| :---: | :---: |
+| ![Playbook Audit Canvas](docs/linkedin/03_document_playbook_audit.png) | ![Grounded Q&A Citations](docs/linkedin/04_grounded_qa_citations.png) |
+
+| Zero-Hallucination Entailment Certificate | Contract Vault & Diligence Matrix |
+| :---: | :---: |
+| ![Entailment Certificate](docs/linkedin/05_entailment_certificate.png) | ![Contract Vault Diligence](docs/linkedin/06_contract_vault_diligence.png) |
+
+| Negotiation Playbooks | SOC 2 Compliance Audit Trail |
+| :---: | :---: |
+| ![Negotiation Playbooks](docs/linkedin/07_negotiation_playbooks.png) | ![Compliance Audit Trail](docs/linkedin/08_compliance_audit_trail.png) |
+
+<details>
+<summary><b>Architecture Diagrams (Hybrid RAG &amp; Entailment Guard)</b></summary>
+
+| Hybrid Retrieval Pipeline (`bge-m3` + BM25 RRF) | Sentence-Level Entailment Guard |
+| :---: | :---: |
+| ![Hybrid RAG Diagram](docs/linkedin/tech_diagram_1_hybrid_rag.png) | ![Entailment Guard Diagram](docs/linkedin/tech_diagram_2_entailment_guard.png) |
+
+</details>
+
 ---
 
 ## Enterprise SaaS Architecture & Capabilities
